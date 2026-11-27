@@ -145,7 +145,7 @@
 
         async updateEnrollment(enrollmentId, data) {
             if (window.APP_CONFIG.USE_API) {
-                return api(`/matriculas/${enrollmentId}`, {
+                return api(`/matriculas/${encodeURIComponent(enrollmentId)}`, {
                     method: "PUT",
                     body: JSON.stringify(data)
                 });
@@ -162,7 +162,7 @@
 
         async deleteEnrollment(enrollmentId) {
             if (window.APP_CONFIG.USE_API) {
-                return api(`/matriculas/${enrollmentId}`, {
+                return api(`/matriculas/${encodeURIComponent(enrollmentId)}`, {
                     method: "DELETE"
                 });
             }
@@ -294,8 +294,33 @@
                 price.className = "card-price";
                 price.textContent = money(item.valor_curso);
 
+                const actions = document.createElement("div");
+                actions.className = "card-actions";
+
+                const enrollmentId = item.id || item._id;
+                const hasId = enrollmentId !== undefined && enrollmentId !== null;
+
+                const statusButton = document.createElement("button");
+                statusButton.className = "button button-secondary";
+                statusButton.type = "button";
+                statusButton.textContent = isPaid
+                    ? "Cambiar a Pago Pendiente"
+                    : "Marcar Matriculado";
+                statusButton.dataset.cardAction = "toggle-status";
+                statusButton.dataset.enrollmentId = hasId ? String(enrollmentId) : "";
+                statusButton.disabled = !hasId;
+
+                const deleteButton = document.createElement("button");
+                deleteButton.className = "button button-danger";
+                deleteButton.type = "button";
+                deleteButton.textContent = "Eliminar matrícula";
+                deleteButton.dataset.cardAction = "delete";
+                deleteButton.dataset.enrollmentId = hasId ? String(enrollmentId) : "";
+                deleteButton.disabled = !hasId;
+
+                actions.append(statusButton, deleteButton);
                 topLine.append(name, badge);
-                content.append(topLine, course, priceLabel, price);
+                content.append(topLine, course, priceLabel, price, actions);
                 card.append(image, content);
                 cardContainer.append(card);
             });
@@ -311,13 +336,61 @@
                 }
                 window.todosLosRegistros = records;
                 renderCards();
+                return true;
             } catch (error) {
                 console.error(error);
                 recordCount.textContent = "No disponible";
                 catalogFeedback.textContent =
                     `No fue posible cargar las matrículas: ${error.message}`;
+                return false;
             }
         }
+
+        cardContainer.addEventListener("click", async event => {
+            const button = event.target.closest("[data-card-action]");
+            if (!button || button.disabled) return;
+
+            const enrollmentId = button.dataset.enrollmentId;
+            const record = window.todosLosRegistros.find(item =>
+                String(item.id || item._id) === enrollmentId
+            );
+            if (!record) {
+                catalogFeedback.textContent =
+                    "No se encontró la matrícula. Actualiza la lista e inténtalo de nuevo.";
+                return;
+            }
+
+            if (button.dataset.cardAction === "delete") {
+                const confirmed = window.confirm(
+                    `¿Deseas eliminar la matrícula de ${record.estudiante || "este estudiante"}?`
+                );
+                if (!confirmed) return;
+            }
+
+            button.disabled = true;
+            catalogFeedback.textContent = "";
+            try {
+                if (button.dataset.cardAction === "toggle-status") {
+                    await store.updateEnrollment(enrollmentId, {
+                        pagado: record.pagado !== true
+                    });
+                } else {
+                    await store.deleteEnrollment(enrollmentId);
+                }
+
+                const refreshed = await loadRecords();
+                if (!refreshed) return;
+                catalogFeedback.textContent =
+                    button.dataset.cardAction === "delete"
+                        ? "La matrícula se eliminó correctamente."
+                        : "El estado de pago se actualizó correctamente.";
+            } catch (error) {
+                console.error(error);
+                catalogFeedback.textContent =
+                    `No fue posible ${button.dataset.cardAction === "delete" ? "eliminar la matrícula" : "actualizar el estado"}: ${error.message}`;
+                button.disabled = false;
+            }
+        });
 
         document.querySelectorAll("[data-filter]").forEach(button => {
             button.addEventListener("click", () => {
