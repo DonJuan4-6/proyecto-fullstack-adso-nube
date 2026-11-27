@@ -43,17 +43,10 @@ def object_id_o_error(id: str) -> ObjectId:
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        origin.strip()
-        for origin in os.getenv(
-            "CORS_ORIGINS",
-            "http://localhost:5500,http://127.0.0.1:5500,http://localhost:8000",
-        ).split(",")
-        if origin.strip()
-    ],
+    allow_origins=["*"],
     allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
@@ -149,9 +142,7 @@ async def actualizar_matricula(id: str, actualizacion: MatriculaUpdate) -> dict:
     summary="Eliminar matrícula",
 )
 async def eliminar_matricula(id: str) -> Response:
-    resultado = await coleccion_matriculas.delete_one(
-        {"_id": object_id_o_error(id)}
-    )
+    resultado = await coleccion_matriculas.delete_one({"_id": object_id_o_error(id)})
     if resultado.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Matrícula no encontrada")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
