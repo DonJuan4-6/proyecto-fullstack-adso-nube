@@ -629,3 +629,60 @@ h2 {
         flex-direction: column;
     }
 }
+
+
+/* Estilos para la sección de Interoperabilidad (API Aliada) */
+.seccion-externa {
+    margin-top: 3rem;
+    padding: 2rem;
+    background-color: #f8fafc;
+    border-top: 3px dashed #0284c7;
+    border-radius: 12px;
+}
+
+.encabezado-aliados {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.badge-externo {
+    display: inline-block;
+    background-color: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.4rem;
+}
+
+.tarjeta-aliada {
+    border: 1px solid #bae6fd;
+    background: #ffffff;
+    position: relative;
+}
+
+.etiqueta-origen {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background-color: #0284c7;
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.2rem 0.6rem;
+    border-radius: 6px;
+}
+
+.mensaje-estado {
+    text-align: center;
+    padding: 1rem;
+    color: #475569;
+    font-style: italic;
+}

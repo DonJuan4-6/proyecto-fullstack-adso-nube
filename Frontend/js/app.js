@@ -1,3 +1,9 @@
+window.APP_CONFIG = {
+    API_URL: "https://globalspeak-ix8p.onrender.com",
+    API_ALIADO_URL: "https://proyecto-nube-grupo-8.onrender.com/libros",
+    USE_API: true
+};
+
 (() => {
     const date = document.getElementById("today-date");
 
@@ -182,12 +188,14 @@
         store
     };
 
-    const page = document.body.dataset.page;
+    function obtenerRegistrosPropios() {
+        const page = document.body.dataset.page;
 
-    if (page === "catalog") {
-        initCatalog();
-    } else if (page === "dashboard") {
-        loadDashboard();
+        if (page === "catalog") {
+            initCatalog();
+        } else if (page === "dashboard") {
+            loadDashboard();
+        }
     }
 
     async function initCatalog() {
@@ -461,4 +469,123 @@
 
     window.GS.status = status;
     window.GS.esc = esc;
+
+    // =========================================================================
+    // CONSUMO DE API EXTERNA (INTEROPERABILIDAD ENTRE SERVICIOS)
+    // =========================================================================
+
+    async function cargarServiciosAliados() {
+        const container = document.getElementById("contenedor-aliados");
+        const statusMessage = document.getElementById("estado-aliados");
+
+        if (!container || !statusMessage) return;
+
+        statusMessage.style.display = "block";
+        statusMessage.textContent = "Consultando catálogo en vivo del servidor aliado...";
+        container.replaceChildren();
+
+        try {
+            const response = await fetch(window.APP_CONFIG.API_ALIADO_URL);
+
+            if (!response.ok) {
+                throw new Error(`El servidor aliado respondió con estado HTTP ${response.status}`);
+            }
+
+            const records = await response.json();
+
+            if (!Array.isArray(records)) {
+                throw new Error("La API aliada devolvió un formato de datos no válido.");
+            }
+
+            const services = records
+                .filter(item => item && typeof item === "object")
+                .slice(0, 4);
+
+            if (services.length === 0) {
+                statusMessage.textContent =
+                    "El servicio aliado está en línea, pero aún no tiene registros publicados.";
+                return;
+            }
+
+            statusMessage.style.display = "none";
+
+            services.forEach(item => {
+                const title = item.titulo || "Libro sin título";
+                const author = item.autor || "Autor no especificado";
+                const isbn = item.codigo_isbn || "No disponible";
+                const isBorrowed = item.prestado === true;
+                const imageUrl = item.imagen_url
+                    || "https://via.placeholder.com/300x180?text=Libro+Aliado";
+
+                const card = document.createElement("article");
+                card.className = "student-card tarjeta-aliada";
+
+                const origin = document.createElement("span");
+                origin.className = "etiqueta-origen";
+                origin.textContent = "Libro aliado";
+
+                const image = document.createElement("img");
+                image.className = "card-image";
+                image.src = imageUrl;
+                image.alt = String(title);
+                image.addEventListener("error", () => {
+                    image.src = "https://via.placeholder.com/300x180?text=Sin+Portada";
+                }, { once: true });
+
+                const content = document.createElement("div");
+                content.className = "card-content";
+
+                const topLine = document.createElement("div");
+                topLine.className = "card-topline";
+
+                const heading = document.createElement("h3");
+                heading.className = "student-name";
+                heading.textContent = title;
+
+                const availability = document.createElement("span");
+                availability.className = `status-badge ${isBorrowed ? "status-pending" : "status-paid"
+                    }`;
+                availability.textContent = isBorrowed ? "Prestado" : "Disponible";
+
+                const authorText = document.createElement("p");
+                authorText.className = "course-level";
+                authorText.textContent = `Autor: ${author}`;
+
+                const isbnText = document.createElement("p");
+                isbnText.className = "course-level";
+                isbnText.textContent = `ISBN: ${isbn}`;
+
+                topLine.append(heading, availability);
+                content.append(topLine, authorText, isbnText);
+
+                card.append(origin, image, content);
+                container.append(card);
+            });
+        } catch (error) {
+            console.error("Error de interoperabilidad con API aliada:", error);
+            statusMessage.style.display = "block";
+            statusMessage.textContent =
+                "No fue posible cargar los servicios aliados en este momento.";
+
+            const technicalDetail = document.createElement("small");
+            technicalDetail.textContent = error instanceof Error
+                ? `Detalle técnico: ${error.message}`
+                : `Detalle técnico: ${String(error)}`;
+            statusMessage.append(document.createElement("br"), technicalDetail);
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        obtenerRegistrosPropios();
+        cargarServiciosAliados();
+
+        const reloadAlliesButton =
+            document.getElementById("btn-recargar-aliados");
+        if (reloadAlliesButton) {
+            reloadAlliesButton.addEventListener(
+                "click",
+                cargarServiciosAliados
+            );
+        }
+    });
 })();
