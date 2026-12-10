@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#123c55">
-    <meta name="description" content="Catálogo de estudiantes y matrículas de Global Speak.">
+    <meta name="description" content="Catálogo de matrículas y administración de Global Speak.">
     <title>Global Speak | Centro de Idiomas</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,76 +18,156 @@
 <body data-page="catalog">
     <div class="page-shell">
         <header class="site-header">
-            <a class="brand" href="index.html" aria-label="Global Speak, inicio">
+            <a class="brand" href="#inicio" aria-label="Global Speak, inicio">
                 <span class="brand-mark" aria-hidden="true">
-                    <svg viewBox="0 0 48 48" role="img">
+                    <svg viewBox="0 0 48 48">
                         <path d="M24 4a20 20 0 1 0 20 20A20 20 0 0 0 24 4Z" fill="none" stroke="currentColor"
                             stroke-width="3" />
-                        <path d="M9 18h30M9 30h30M24 5c5 5 8 11 8 19s-3 14-8 19c-5-5-8-11-8-19s3-14 8-19Z" fill="none"
-                            stroke="currentColor" stroke-width="2" />
+                        <path d="M9 18h30M9 30h30M24 5c5 5 8 11 8 19s-3 14-8 19c-5-5-8-11-8-19s3-14 8-19Z"
+                            fill="none" stroke="currentColor" stroke-width="2" />
                     </svg>
                 </span>
                 <span class="brand-copy"><strong>Global Speak</strong><small>Centro de Idiomas</small></span>
             </a>
-            <nav class="main-nav" aria-label="Navegación principal">
-                <button class="nav-button active" type="button" data-filter="all"
-                    aria-pressed="true">Estudiantes</button>
-                <button class="nav-button" type="button" data-filter="paid" aria-pressed="false">Matriculados</button>
-                <button class="nav-button" type="button" data-filter="pending" aria-pressed="false">Pago
-                    Pendiente</button>
-                <button class="nav-button" type="button" data-filter="aliados" aria-pressed="false"
-                    href="#seccion-aliados">Servicios Aliados</button>
-                <button class="nav-button nav-action" id="open-form" type="button">Nueva Matrícula</button>
 
+            <nav class="main-nav" aria-label="Navegación principal">
+                <button class="nav-button active" type="button" data-view="catalog">Catálogo</button>
+                <button class="nav-button" type="button" data-view="dashboard">Dashboard</button>
+                <button class="nav-button" type="button" data-scroll="aliados">Aliados</button>
+                <button class="nav-button nav-action" id="admin-toggle" type="button"
+                    aria-haspopup="dialog">Acceso administrador</button>
             </nav>
         </header>
 
-        <main class="main-content">
+        <main id="inicio" class="main-content">
             <section class="intro" aria-labelledby="page-title">
                 <div>
                     <p class="eyebrow">APRENDE · CONECTA · CRECE</p>
                     <h1 id="page-title">Tu próximo idioma <span>comienza aquí.</span></h1>
-                    <p class="intro-copy">Consulta estudiantes y el estado de sus matrículas en un solo lugar.</p>
+                    <p class="intro-copy">Explora nuestros programas y conoce el estado de las matrículas.</p>
                 </div>
-                <div class="intro-decoration" aria-hidden="true"><span>Hola</span><span>Hello</span><span>Bonjour</span>
+                <div class="intro-decoration" aria-hidden="true">
+                    <span>Hola</span><span>Hello</span><span>Bonjour</span>
+                </div>
+            </section>
+
+            <section id="catalog-view" class="app-view" aria-labelledby="catalog-title">
+                <div class="section-heading catalog-heading">
+                    <div>
+                        <p class="eyebrow">GLOBAL SPEAK</p>
+                        <h2 id="catalog-title">Estudiantes y matrículas</h2>
+                    </div>
+                    <div class="catalog-tools">
+                        <span class="record-count" id="record-count" aria-live="polite">Cargando...</span>
+                        <div class="filter-group" aria-label="Filtrar matrículas">
+                            <button class="filter-button active" type="button" data-filter="all"
+                                aria-pressed="true">Todos</button>
+                            <button class="filter-button" type="button" data-filter="paid"
+                                aria-pressed="false">Matriculados</button>
+                            <button class="filter-button" type="button" data-filter="pending"
+                                aria-pressed="false">Pendientes</button>
+                        </div>
+                        <button class="button button-primary admin-only" id="open-form" type="button" hidden>
+                            Nueva matrícula
+                        </button>
+                    </div>
+                </div>
+
+                <p class="feedback" id="catalog-feedback" role="status" aria-live="polite"></p>
+                <div class="card-grid" id="cards-container" aria-live="polite">
+                    <p class="loading-state">Cargando matrículas...</p>
+                </div>
+            </section>
+
+            <section id="dashboard-view" class="app-view" aria-labelledby="dashboard-title" hidden>
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">PANEL GENERAL</p>
+                        <h2 id="dashboard-title">Dashboard de estadísticas</h2>
+                    </div>
+                    <span class="dashboard-date" id="today-date"></span>
+                </div>
+
+                <div class="stats-grid">
+                    <article class="stat-card">
+                        <span class="stat-icon stat-icon-teal" aria-hidden="true">GS</span>
+                        <div><span class="stat-label">Matrículas</span><strong id="stat-enrollments">—</strong></div>
+                    </article>
+                    <article class="stat-card">
+                        <span class="stat-icon stat-icon-green" aria-hidden="true">✓</span>
+                        <div><span class="stat-label">Matriculados</span><strong id="stat-paid">—</strong></div>
+                    </article>
+                    <article class="stat-card">
+                        <span class="stat-icon stat-icon-gold" aria-hidden="true">!</span>
+                        <div><span class="stat-label">Pagos pendientes</span><strong id="stat-pending">—</strong></div>
+                    </article>
+                    <article class="stat-card">
+                        <span class="stat-icon stat-icon-navy" aria-hidden="true">$</span>
+                        <div><span class="stat-label">Valor recaudado</span><strong id="stat-revenue">—</strong></div>
+                    </article>
+                </div>
+
+                <div class="dashboard-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">ACTIVIDAD RECIENTE</p>
+                            <h3>Últimas matrículas</h3>
+                        </div>
+                        <button class="button button-secondary" id="refresh-dashboard" type="button">Actualizar</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Estudiante</th>
+                                    <th>Programa</th>
+                                    <th>Valor</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-enrollments">
+                                <tr><td colspan="4" class="empty-cell">Cargando información...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
 
             <section id="seccion-formulario" class="form-section" aria-labelledby="form-title" hidden>
                 <div class="section-heading">
                     <div>
-                        <p class="eyebrow">NUEVO REGISTRO</p>
-                        <h2 id="form-title">Crear matrícula</h2>
+                        <p class="eyebrow">GESTIÓN ADMINISTRATIVA</p>
+                        <h2 id="form-title">Nueva matrícula</h2>
                     </div>
-                    <p class="section-note">Completa los datos del estudiante y su curso.</p>
+                    <p class="section-note">Completa los datos del estudiante y su programa.</p>
                 </div>
                 <form id="enrollment-form">
                     <div class="form-grid">
                         <label class="field" for="estudiante">
                             <span>Estudiante</span>
-                            <input id="estudiante" name="estudiante" type="text" autocomplete="name" required disabled>
+                            <input id="estudiante" name="estudiante" type="text" autocomplete="name" required>
                         </label>
                         <label class="field" for="idioma-nivel">
                             <span>Idioma y nivel</span>
                             <input id="idioma-nivel" name="idioma_nivel" type="text" placeholder="Ej. Inglés B1"
-                                required disabled>
+                                required>
                         </label>
                         <label class="field" for="valor-curso">
                             <span>Valor del curso (COP)</span>
                             <input id="valor-curso" name="valor_curso" type="number" min="1" step="any"
-                                placeholder="Ej. 450000" required disabled>
+                                placeholder="Ej. 450000" required>
                         </label>
                         <label class="field" for="pagado">
                             <span>Estado del pago</span>
-                            <select id="pagado" name="pagado" disabled>
-                                <option value="false">Pago Pendiente</option>
+                            <select id="pagado" name="pagado">
+                                <option value="false">Pago pendiente</option>
                                 <option value="true">Matriculado / Pagado</option>
                             </select>
                         </label>
                         <label class="field field-wide" for="imagen-url">
                             <span>URL de imagen</span>
                             <input id="imagen-url" name="imagen_url" type="url"
-                                placeholder="https://ejemplo.com/foto.jpg" required disabled>
+                                placeholder="https://ejemplo.com/foto.jpg" required>
                         </label>
                     </div>
                     <div class="preview-wrap" id="preview-wrap" hidden>
@@ -96,48 +176,46 @@
                     </div>
                     <p class="form-feedback" id="form-feedback" role="alert" aria-live="polite"></p>
                     <div class="form-actions">
-                        <button class="button button-secondary" id="cancel-form" type="button" disabled>Cancelar /
-                            Volver al Catálogo</button>
-                        <button class="button button-primary" id="save-form" type="submit" disabled>Guardar
-                            matrícula</button>
+                        <button class="button button-secondary" id="cancel-form" type="button">Cancelar</button>
+                        <button class="button button-primary" id="save-form" type="submit">Guardar matrícula</button>
                     </div>
                 </form>
             </section>
-
-            <section id="catalog-section" aria-labelledby="catalog-title">
-                <div class="section-heading catalog-heading">
-                    <div>
-                        <p class="eyebrow">GLOBAL SPEAK</p>
-                        <h2 id="catalog-title">Estudiantes y matrículas</h2>
-                    </div>
-                    <span class="record-count" id="record-count" aria-live="polite">Cargando...</span>
-                </div>
-                <p class="feedback" id="catalog-feedback" role="status" aria-live="polite"></p>
-                <div class="card-grid" id="cards-container" aria-live="polite"></div>
-            </section>
         </main>
 
-        <!-- =============================================================-->
-        <!-- SECCION DE INTEROPERABILIDAD: CONSUMO DE API EXTERNA -->
-        <!-- =============================================================-->
-
-        <section id="seccion-aliados" class="seccion-externa">
+        <section id="aliados" class="seccion-externa" aria-labelledby="aliados-title">
             <div class="encabezado-aliados">
-                <div> <span class="badge-externo">API Externa Conectada</span>
-                    <h2>Servicios Recomendados (Empresa Aliada)</h2>
-                    <p>Información sincronizada en tiempo real desde el servidor público de nuestro aliado comercial.
-                    </p>
-                </div> <button id="btn-recargar-aliados" class="btn-secundario" type="button"> Actualizar Aliados
-                </button>
-            </div> <!-- Indicador de carga independiente para el servidor externo -->
-            <div id="estado-aliados" class="mensaje-estado"> Conectando con el servidor externo del aliado... </div>
-            <!-- Cuadrícula donde JavaScript renderizará las tarjetas externas -->
+                <div>
+                    <span class="badge-externo">API externa conectada</span>
+                    <h2 id="aliados-title">Servicios recomendados</h2>
+                    <p>Información sincronizada en tiempo real desde nuestro aliado comercial.</p>
+                </div>
+                <button id="btn-recargar-aliados" class="button button-secondary" type="button">Actualizar aliados</button>
+            </div>
+            <div id="estado-aliados" class="mensaje-estado">Conectando con el servidor externo...</div>
             <div id="contenedor-aliados" class="grid-tarjetas"></div>
         </section>
 
-
         <footer class="site-footer">© 2026 Global Speak · Centro de Idiomas</footer>
     </div>
+
+    <dialog class="login-dialog" id="admin-dialog" aria-labelledby="login-title">
+        <form id="admin-login-form" method="dialog">
+            <button class="dialog-close" id="close-admin-dialog" type="button" aria-label="Cerrar">×</button>
+            <span class="dialog-icon" aria-hidden="true">GS</span>
+            <p class="eyebrow">MODO ADMINISTRADOR</p>
+            <h2 id="login-title">Acceso protegido</h2>
+            <p class="dialog-copy">Ingresa la contraseña para administrar matrículas y consultar el dashboard.</p>
+            <label class="field" for="admin-password">
+                <span>Contraseña</span>
+                <input id="admin-password" type="password" autocomplete="current-password" required>
+            </label>
+            <p class="form-feedback" id="login-feedback" role="alert" aria-live="polite"></p>
+            <button class="button button-primary dialog-submit" type="submit">Ingresar al panel</button>
+        </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script src="js/app.js"></script>
 </body>
 

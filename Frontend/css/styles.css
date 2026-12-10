@@ -710,3 +710,364 @@ h2 {
     color: #475569;
     font-style: italic;
 }
+
+/* Catálogo, controles y modos */
+.catalog-tools {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.filter-group {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+}
+
+.filter-button {
+    min-height: 34px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.filter-button:hover,
+.filter-button.active {
+    color: var(--navy);
+    background: #edf4f4;
+}
+
+.loading-state,
+.empty-state {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 42px 20px;
+    border: 1px dashed #cbd9de;
+    border-radius: 14px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.nav-button.admin-active {
+    color: #fff;
+    background: var(--navy);
+}
+
+/* Dashboard */
+.dashboard-date {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.stat-card {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 14px;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 5px 18px rgba(18, 60, 85, 0.04);
+}
+
+.stat-icon {
+    display: grid;
+    width: 45px;
+    height: 45px;
+    flex: 0 0 45px;
+    place-items: center;
+    border-radius: 12px;
+    font: 800 13px Manrope, sans-serif;
+}
+
+.stat-icon-teal {
+    color: var(--teal);
+    background: var(--teal-light);
+}
+
+.stat-icon-green {
+    color: #28714e;
+    background: #e8f5ed;
+}
+
+.stat-icon-gold {
+    color: #956414;
+    background: #fff3d7;
+}
+
+.stat-icon-navy {
+    color: var(--navy);
+    background: #edf2f5;
+}
+
+.stat-label,
+.stat-card strong {
+    display: block;
+}
+
+.stat-label {
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.stat-card strong {
+    overflow: hidden;
+    color: var(--navy-deep);
+    font: 800 clamp(18px, 2vw, 24px) Manrope, sans-serif;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dashboard-panel {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 22px;
+    border-bottom: 1px solid var(--line);
+}
+
+.panel-heading .eyebrow {
+    margin-bottom: 5px;
+}
+
+.panel-heading h3 {
+    margin: 0;
+    color: var(--navy-deep);
+    font: 800 18px Manrope, sans-serif;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+th,
+td {
+    padding: 15px 22px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+th {
+    color: var(--muted);
+    background: #fafcfc;
+    font-size: 10px;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+}
+
+tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.empty-cell {
+    color: var(--muted);
+    text-align: center;
+}
+
+/* Acceso administrador */
+.login-dialog {
+    width: min(440px, calc(100% - 32px));
+    padding: 0;
+    border: 0;
+    border-radius: 18px;
+    color: var(--ink);
+    background: var(--surface);
+    box-shadow: 0 24px 80px rgba(12, 46, 67, 0.28);
+}
+
+.login-dialog::backdrop {
+    background: rgba(12, 46, 67, 0.58);
+    backdrop-filter: blur(4px);
+}
+
+.login-dialog form {
+    position: relative;
+    padding: 34px;
+}
+
+.dialog-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 50%;
+    background: #edf3f4;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 20px;
+}
+
+.dialog-icon {
+    display: grid;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 20px;
+    place-items: center;
+    border-radius: 15px;
+    color: #fff;
+    background: var(--teal);
+    font: 800 15px Manrope, sans-serif;
+}
+
+.login-dialog h2 {
+    margin-bottom: 9px;
+}
+
+.dialog-copy {
+    margin: 0 0 22px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.dialog-submit {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 20;
+    max-width: calc(100% - 48px);
+    padding: 13px 18px;
+    border-radius: 10px;
+    color: #fff;
+    background: var(--navy-deep);
+    box-shadow: var(--shadow);
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(12px);
+    transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.grid-tarjetas {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.tarjeta-aliada .card-image {
+    height: 165px;
+}
+
+.seccion-externa {
+    margin: 10px 0 40px;
+}
+
+@media (max-width: 900px) {
+    .catalog-tools {
+        width: 100%;
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .filter-group {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .grid-tarjetas {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .filter-button {
+        padding: 0 5px;
+        font-size: 10px;
+    }
+
+    .stats-grid,
+    .grid-tarjetas {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .stat-card {
+        padding: 17px;
+    }
+
+    .panel-heading {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .panel-heading .button {
+        width: 100%;
+    }
+
+    th,
+    td {
+        padding: 13px 15px;
+    }
+
+    .login-dialog form {
+        padding: 28px 22px 22px;
+    }
+
+    .toast {
+        right: 16px;
+        bottom: 16px;
+        max-width: calc(100% - 32px);
+    }
+
+    .encabezado-aliados {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .encabezado-aliados .button {
+        width: 100%;
+    }
+}

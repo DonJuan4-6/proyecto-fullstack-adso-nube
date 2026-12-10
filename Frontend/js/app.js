@@ -1,20 +1,15 @@
 window.APP_CONFIG = {
     API_URL: "https://globalspeak-ix8p.onrender.com",
     API_ALIADO_URL: "https://proyecto-nube-grupo-8.onrender.com/libros",
+    ADMIN_PASSWORD: "GlobalSpeak2026",
     USE_API: true
 };
 
 (() => {
-    const date = document.getElementById("today-date");
-
-    if (date) {
-        date.textContent = new Intl.DateTimeFormat("es-CO", {
-            weekday: "short",
-            day: "numeric",
-            month: "short",
-            year: "numeric"
-        }).format(new Date());
-    }
+    const $ = selector => document.querySelector(selector);
+    const $$ = selector => [...document.querySelectorAll(selector)];
+    const PLACEHOLDER_IMAGE =
+        "https://placehold.co/640x360/e7f4f2/123c55?text=Global+Speak";
 
     const money = value => new Intl.NumberFormat("es-CO", {
         style: "currency",
@@ -22,31 +17,30 @@ window.APP_CONFIG = {
         maximumFractionDigits: 0
     }).format(Number(value) || 0);
 
-    const read = key => JSON.parse(localStorage.getItem(key) || "[]");
+    const readLocal = key => {
+        try {
+            return JSON.parse(localStorage.getItem(key) || "[]");
+        } catch {
+            return [];
+        }
+    };
 
-    const write = (key, data) => {
+    const writeLocal = (key, data) => {
         localStorage.setItem(key, JSON.stringify(data));
     };
 
-    const id = () => (
-        crypto.randomUUID
-            ? crypto.randomUUID()
-            : String(Date.now() + Math.random())
-    );
+    const createId = () => crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random()}`;
 
     const toast = message => {
-        const element = document.getElementById("toast");
-
+        const element = $("#toast");
         if (!element) return;
 
         element.textContent = message;
         element.classList.add("show");
-
-        clearTimeout(window.toastTimer);
-
-        window.toastTimer = setTimeout(() => {
-            element.classList.remove("show");
-        }, 2600);
+        clearTimeout(window.gsToastTimer);
+        window.gsToastTimer = setTimeout(() => element.classList.remove("show"), 2800);
     };
 
     const api = async (path, options = {}) => {
@@ -59,18 +53,19 @@ window.APP_CONFIG = {
             }
         });
 
-        if (response.status === 204) {
-            return null;
+        if (response.status === 204) return null;
+
+        let body;
+        try {
+            body = await response.json();
+        } catch {
+            body = {};
         }
 
-        const body = await response.json();
-
         if (!response.ok) {
-            const detail = body.detail
-                ? (typeof body.detail === "string"
-                    ? body.detail
-                    : JSON.stringify(body.detail))
-                : `Error ${response.status}`;
+            const detail = typeof body.detail === "string"
+                ? body.detail
+                : "No fue posible completar la solicitud.";
             throw new Error(detail);
         }
 
@@ -78,62 +73,13 @@ window.APP_CONFIG = {
     };
 
     const store = {
-        async getStudents() {
-            return window.APP_CONFIG.USE_API
-                ? api("/estudiantes")
-                : read("gs_students");
-        },
-
-        async saveStudent(data, studentId) {
-            if (window.APP_CONFIG.USE_API) {
-                return studentId
-                    ? api(`/estudiantes/${studentId}`, {
-                        method: "PUT",
-                        body: JSON.stringify(data)
-                    })
-                    : api("/estudiantes", {
-                        method: "POST",
-                        body: JSON.stringify(data)
-                    });
-            }
-
-            const list = read("gs_students");
-
-            if (studentId) {
-                const index = list.findIndex(student => student.id === studentId);
-
-                if (index >= 0) {
-                    list[index] = { ...list[index], ...data };
-                }
-            } else {
-                list.push({ id: id(), ...data });
-            }
-
-            write("gs_students", list);
-
-            return list;
-        },
-
-        async deleteStudent(studentId) {
-            if (window.APP_CONFIG.USE_API) {
-                return api(`/estudiantes/${studentId}`, {
-                    method: "DELETE"
-                });
-            }
-
-            write(
-                "gs_students",
-                read("gs_students").filter(student => student.id !== studentId)
-            );
-        },
-
         async getEnrollments() {
             return window.APP_CONFIG.USE_API
                 ? api("/matriculas")
-                : read("gs_enrollments");
+                : readLocal("gs_enrollments");
         },
 
-        async saveEnrollment(data) {
+        async createEnrollment(data) {
             if (window.APP_CONFIG.USE_API) {
                 return api("/matriculas", {
                     method: "POST",
@@ -141,524 +87,584 @@ window.APP_CONFIG = {
                 });
             }
 
-            const list = read("gs_enrollments");
-
-            list.push({ id: id(), ...data });
-            write("gs_enrollments", list);
-
-            return list;
+            const records = readLocal("gs_enrollments");
+            const record = { id: createId(), ...data };
+            writeLocal("gs_enrollments", [...records, record]);
+            return record;
         },
 
-        async updateEnrollment(enrollmentId, data) {
+        async updateEnrollment(id, data) {
             if (window.APP_CONFIG.USE_API) {
-                return api(`/matriculas/${encodeURIComponent(enrollmentId)}`, {
+                return api(`/matriculas/${encodeURIComponent(id)}`, {
                     method: "PUT",
                     body: JSON.stringify(data)
                 });
             }
 
-            const list = read("gs_enrollments").map(enrollment => (
-                enrollment.id === enrollmentId
-                    ? { ...enrollment, ...data }
-                    : enrollment
-            ));
-
-            write("gs_enrollments", list);
+            const records = readLocal("gs_enrollments").map(record =>
+                record.id === id ? { ...record, ...data } : record
+            );
+            writeLocal("gs_enrollments", records);
+            return records.find(record => record.id === id);
         },
 
-        async deleteEnrollment(enrollmentId) {
+        async deleteEnrollment(id) {
             if (window.APP_CONFIG.USE_API) {
-                return api(`/matriculas/${encodeURIComponent(enrollmentId)}`, {
+                return api(`/matriculas/${encodeURIComponent(id)}`, {
                     method: "DELETE"
                 });
             }
 
-            write(
+            writeLocal(
                 "gs_enrollments",
-                read("gs_enrollments").filter(enrollment => enrollment.id !== enrollmentId)
+                readLocal("gs_enrollments").filter(record => record.id !== id)
             );
         }
     };
 
-    window.GS = {
-        money,
-        read,
-        write,
-        toast,
-        store
+    const state = {
+        records: [],
+        filter: "all",
+        editingId: null,
+        isAdmin: sessionStorage.getItem("gs_admin") === "true"
     };
 
-    function obtenerRegistrosPropios() {
-        const page = document.body.dataset.page;
+    const elements = {
+        catalogView: $("#catalog-view"),
+        dashboardView: $("#dashboard-view"),
+        catalogFeedback: $("#catalog-feedback"),
+        cardsContainer: $("#cards-container"),
+        formSection: $("#seccion-formulario"),
+        form: $("#enrollment-form"),
+        formTitle: $("#form-title"),
+        formFeedback: $("#form-feedback"),
+        previewWrap: $("#preview-wrap"),
+        previewImage: $("#image-preview"),
+        imageInput: $("#imagen-url"),
+        adminDialog: $("#admin-dialog"),
+        adminToggle: $("#admin-toggle"),
+        loginForm: $("#admin-login-form"),
+        loginFeedback: $("#login-feedback")
+    };
 
-        if (page === "catalog") {
-            initCatalog();
-        } else if (page === "dashboard") {
-            loadDashboard();
+    function setAdminMode(enabled) {
+        state.isAdmin = enabled;
+        sessionStorage.setItem("gs_admin", String(enabled));
+        $$(".admin-only").forEach(element => {
+            element.hidden = !enabled;
+        });
+        elements.adminToggle.textContent = enabled
+            ? "Salir del modo admin"
+            : "Acceso administrador";
+        elements.adminToggle.classList.toggle("admin-active", enabled);
+        renderCards();
+    }
+
+    function showView(viewName) {
+        const isCatalog = viewName === "catalog";
+        elements.catalogView.hidden = !isCatalog;
+        elements.dashboardView.hidden = isCatalog;
+
+        $$("[data-view]").forEach(button => {
+            const active = button.dataset.view === viewName;
+            button.classList.toggle("active", active);
+            button.setAttribute("aria-current", active ? "page" : "false");
+        });
+
+        if (!isCatalog) loadDashboard();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openAdminDialog(requestedView = null) {
+        elements.loginFeedback.textContent = "";
+        elements.loginForm.reset();
+        elements.adminDialog.dataset.requestedView = requestedView || "";
+
+        if (typeof elements.adminDialog.showModal === "function") {
+            elements.adminDialog.showModal();
+        } else {
+            elements.adminDialog.setAttribute("open", "");
+        }
+
+        $("#admin-password").focus();
+    }
+
+    function closeAdminDialog() {
+        if (typeof elements.adminDialog.close === "function") {
+            elements.adminDialog.close();
+        } else {
+            elements.adminDialog.removeAttribute("open");
         }
     }
 
-    async function initCatalog() {
-        const cardContainer = document.getElementById("cards-container");
-        const recordCount = document.getElementById("record-count");
-        const catalogFeedback = document.getElementById("catalog-feedback");
-        const catalogSection = document.getElementById("catalog-section");
-        const formSection = document.getElementById("seccion-formulario");
-        const form = document.getElementById("enrollment-form");
-        const formFeedback = document.getElementById("form-feedback");
-        const previewWrap = document.getElementById("preview-wrap");
-        const previewImage = document.getElementById("image-preview");
-        const imageInput = document.getElementById("imagen-url");
-        const filterButtons = document.querySelectorAll("[data-filter]");
-        const placeholderImage =
-            "https://via.placeholder.com/300x180?text=Global+Speak";
-        let currentFilter = "all";
+    function setFormEnabled(enabled) {
+        elements.form.querySelectorAll("input, select, button").forEach(control => {
+            control.disabled = !enabled;
+        });
+    }
 
-        window.todosLosRegistros = [];
+    function closeForm() {
+        state.editingId = null;
+        elements.form.reset();
+        elements.formFeedback.textContent = "";
+        elements.previewImage.removeAttribute("src");
+        elements.previewWrap.hidden = true;
+        elements.formTitle.textContent = "Nueva matrícula";
+        elements.formSection.hidden = true;
+        elements.catalogView.hidden = false;
+        setFormEnabled(false);
+    }
 
-        function setFormEnabled(enabled) {
-            form.querySelectorAll("input, select, textarea, button").forEach(control => {
-                control.disabled = !enabled;
-            });
+    function openForm(record = null) {
+        if (!state.isAdmin) {
+            openAdminDialog("catalog");
+            return;
         }
 
-        function closeForm() {
-            form.reset();
-            formFeedback.textContent = "";
-            previewImage.removeAttribute("src");
-            previewWrap.hidden = true;
-            setFormEnabled(false);
-            formSection.hidden = true;
-            catalogSection.hidden = false;
-            setActiveFilter("all");
+        state.editingId = record ? String(record.id || record._id) : null;
+        elements.form.reset();
+        elements.formFeedback.textContent = "";
+        elements.formTitle.textContent = record ? "Editar matrícula" : "Nueva matrícula";
+        $("#save-form").textContent = record ? "Guardar cambios" : "Guardar matrícula";
+
+        if (record) {
+            $("#estudiante").value = record.estudiante || "";
+            $("#idioma-nivel").value = record.idioma_nivel || "";
+            $("#valor-curso").value = record.valor_curso || "";
+            $("#pagado").value = String(record.pagado === true);
+            $("#imagen-url").value = record.imagen_url || "";
+            elements.previewImage.src = record.imagen_url || PLACEHOLDER_IMAGE;
+            elements.previewWrap.hidden = !record.imagen_url;
         }
 
-        function setActiveFilter(filter) {
-            currentFilter = filter;
-            filterButtons.forEach(button => {
-                const active = button.dataset.filter === filter;
-                button.classList.toggle("active", active);
-                button.setAttribute("aria-pressed", String(active));
-            });
-            document.getElementById("open-form").classList.remove("active");
+        setFormEnabled(true);
+        elements.catalogView.hidden = true;
+        elements.formSection.hidden = false;
+        elements.formSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        $("#estudiante").focus();
+    }
+
+    function createStatusBadge(paid) {
+        const badge = document.createElement("span");
+        badge.className = `status-badge ${paid ? "status-paid" : "status-pending"}`;
+        badge.textContent = paid ? "Matriculado" : "Pago pendiente";
+        return badge;
+    }
+
+    function renderCards() {
+        const records = state.records.filter(record =>
+            state.filter === "all"
+            || (state.filter === "paid" && record.pagado === true)
+            || (state.filter === "pending" && record.pagado !== true)
+        );
+
+        $("#record-count").textContent =
+            `${records.length} ${records.length === 1 ? "registro" : "registros"}`;
+        elements.cardsContainer.replaceChildren();
+
+        if (!records.length) {
+            const empty = document.createElement("p");
+            empty.className = "empty-state";
+            empty.textContent = "No hay matrículas para mostrar en esta categoría.";
+            elements.cardsContainer.append(empty);
+            return;
         }
 
-        function renderCards() {
-            const records = window.todosLosRegistros.filter(item => {
-                if (currentFilter === "paid") return item.pagado === true;
-                if (currentFilter === "pending") return item.pagado === false;
-                return true;
-            });
+        records.forEach(record => {
+            const card = document.createElement("article");
+            card.className = "student-card";
 
-            recordCount.textContent =
-                `${records.length} ${records.length === 1 ? "registro" : "registros"}`;
-            cardContainer.replaceChildren();
+            const image = document.createElement("img");
+            image.className = "card-image";
+            image.src = record.imagen_url || PLACEHOLDER_IMAGE;
+            image.alt = `Imagen de ${record.estudiante || "estudiante"}`;
+            image.addEventListener("error", () => {
+                image.src = PLACEHOLDER_IMAGE;
+            }, { once: true });
 
-            if (!records.length) {
-                const emptyState = document.createElement("p");
-                emptyState.className = "empty-state";
-                emptyState.textContent = "No hay matrículas para mostrar en esta categoría.";
-                cardContainer.append(emptyState);
-                return;
-            }
+            const content = document.createElement("div");
+            content.className = "card-content";
 
-            records.forEach(item => {
-                const card = document.createElement("article");
-                card.className = "student-card";
+            const topLine = document.createElement("div");
+            topLine.className = "card-topline";
 
-                const image = document.createElement("img");
-                image.className = "card-image";
-                image.src = item.imagen_url || placeholderImage;
-                image.alt = item.estudiante || "Estudiante de Global Speak";
-                image.addEventListener("error", () => {
-                    image.src = placeholderImage;
-                }, { once: true });
+            const name = document.createElement("h3");
+            name.className = "student-name";
+            name.textContent = record.estudiante || "Sin nombre";
 
-                const content = document.createElement("div");
-                content.className = "card-content";
+            const course = document.createElement("p");
+            course.className = "course-level";
+            course.textContent = record.idioma_nivel || "Programa no especificado";
 
-                const topLine = document.createElement("div");
-                topLine.className = "card-topline";
+            const priceLabel = document.createElement("span");
+            priceLabel.className = "card-price-label";
+            priceLabel.textContent = "Valor del curso";
 
-                const name = document.createElement("h3");
-                name.className = "student-name";
-                name.textContent = item.estudiante || "Sin nombre";
+            const price = document.createElement("strong");
+            price.className = "card-price";
+            price.textContent = money(record.valor_curso);
 
-                const badge = document.createElement("span");
-                const isPaid = item.pagado === true;
-                badge.className = `status-badge ${isPaid ? "status-paid" : "status-pending"}`;
-                badge.textContent = isPaid ? "Matriculado" : "Pago Pendiente";
-                badge.setAttribute("aria-label", `Estado: ${badge.textContent}`);
+            topLine.append(name, createStatusBadge(record.pagado === true));
+            content.append(topLine, course, priceLabel, price);
 
-                const course = document.createElement("p");
-                course.className = "course-level";
-                course.textContent = item.idioma_nivel || "Idioma y nivel no especificados";
-
-                const priceLabel = document.createElement("span");
-                priceLabel.className = "card-price-label";
-                priceLabel.textContent = "Valor del curso";
-
-                const price = document.createElement("strong");
-                price.className = "card-price";
-                price.textContent = money(item.valor_curso);
-
+            if (state.isAdmin) {
                 const actions = document.createElement("div");
                 actions.className = "card-actions";
 
-                const enrollmentId = item.id || item._id;
-                const hasId = enrollmentId !== undefined && enrollmentId !== null;
+                const editButton = document.createElement("button");
+                editButton.type = "button";
+                editButton.className = "button button-secondary";
+                editButton.dataset.cardAction = "edit";
+                editButton.dataset.recordId = String(record.id || record._id || "");
+                editButton.textContent = "Editar";
 
                 const statusButton = document.createElement("button");
-                statusButton.className = "button button-secondary";
                 statusButton.type = "button";
-                statusButton.textContent = isPaid
-                    ? "Cambiar a Pago Pendiente"
-                    : "Marcar Matriculado";
+                statusButton.className = "button button-secondary";
                 statusButton.dataset.cardAction = "toggle-status";
-                statusButton.dataset.enrollmentId = hasId ? String(enrollmentId) : "";
-                statusButton.disabled = !hasId;
+                statusButton.dataset.recordId = String(record.id || record._id || "");
+                statusButton.textContent = record.pagado
+                    ? "Marcar pendiente"
+                    : "Marcar pagado";
 
                 const deleteButton = document.createElement("button");
-                deleteButton.className = "button button-danger";
                 deleteButton.type = "button";
-                deleteButton.textContent = "Eliminar matrícula";
+                deleteButton.className = "button button-danger";
                 deleteButton.dataset.cardAction = "delete";
-                deleteButton.dataset.enrollmentId = hasId ? String(enrollmentId) : "";
-                deleteButton.disabled = !hasId;
+                deleteButton.dataset.recordId = String(record.id || record._id || "");
+                deleteButton.textContent = "Eliminar";
 
-                actions.append(statusButton, deleteButton);
-                topLine.append(name, badge);
-                content.append(topLine, course, priceLabel, price, actions);
-                card.append(image, content);
-                cardContainer.append(card);
-            });
+                actions.append(editButton, statusButton, deleteButton);
+                content.append(actions);
+            }
+
+            card.append(image, content);
+            elements.cardsContainer.append(card);
+        });
+    }
+
+    async function loadRecords({ silent = false } = {}) {
+        if (!silent) {
+            elements.catalogFeedback.textContent = "";
+            elements.cardsContainer.innerHTML =
+                '<p class="loading-state">Cargando matrículas...</p>';
         }
 
-        async function loadRecords() {
-            catalogFeedback.textContent = "";
-            recordCount.textContent = "Cargando...";
-            try {
-                const records = await api("/matriculas");
-                if (!Array.isArray(records)) {
-                    throw new Error("La API devolvió un formato de matrículas no válido.");
-                }
-                window.todosLosRegistros = records;
-                renderCards();
-                return true;
-            } catch (error) {
-                console.error(error);
-                recordCount.textContent = "No disponible";
-                catalogFeedback.textContent =
-                    `No fue posible cargar las matrículas: ${error.message}`;
-                return false;
+        try {
+            const records = await store.getEnrollments();
+            if (!Array.isArray(records)) {
+                throw new Error("La API devolvió un formato no válido.");
             }
+            state.records = records;
+            renderCards();
+            return true;
+        } catch (error) {
+            console.error(error);
+            elements.catalogFeedback.textContent =
+                `No fue posible cargar las matrículas: ${error.message}`;
+            elements.cardsContainer.innerHTML =
+                '<p class="empty-state">El catálogo no está disponible en este momento.</p>';
+            return false;
+        }
+    }
+
+    function renderDashboard() {
+        const paid = state.records.filter(record => record.pagado === true);
+        const pending = state.records.filter(record => record.pagado !== true);
+        const revenue = paid.reduce(
+            (total, record) => total + Number(record.valor_curso || 0),
+            0
+        );
+
+        $("#stat-enrollments").textContent = state.records.length;
+        $("#stat-paid").textContent = paid.length;
+        $("#stat-pending").textContent = pending.length;
+        $("#stat-revenue").textContent = money(revenue);
+
+        const tbody = $("#recent-enrollments");
+        const recent = state.records.slice(0, 5);
+        tbody.replaceChildren();
+
+        if (!recent.length) {
+            tbody.innerHTML =
+                '<tr><td colspan="4" class="empty-cell">Aún no hay matrículas registradas.</td></tr>';
+            return;
         }
 
-        cardContainer.addEventListener("click", async event => {
-            const button = event.target.closest("[data-card-action]");
-            if (!button || button.disabled) return;
-
-            const enrollmentId = button.dataset.enrollmentId;
-            const record = window.todosLosRegistros.find(item =>
-                String(item.id || item._id) === enrollmentId
-            );
-            if (!record) {
-                catalogFeedback.textContent =
-                    "No se encontró la matrícula. Actualiza la lista e inténtalo de nuevo.";
-                return;
-            }
-
-            if (button.dataset.cardAction === "delete") {
-                const confirmed = window.confirm(
-                    `¿Deseas eliminar la matrícula de ${record.estudiante || "este estudiante"}?`
-                );
-                if (!confirmed) return;
-            }
-
-            button.disabled = true;
-            catalogFeedback.textContent = "";
-            try {
-                if (button.dataset.cardAction === "toggle-status") {
-                    await store.updateEnrollment(enrollmentId, {
-                        pagado: record.pagado !== true
-                    });
-                } else {
-                    await store.deleteEnrollment(enrollmentId);
-                }
-
-                const refreshed = await loadRecords();
-                if (!refreshed) return;
-                catalogFeedback.textContent =
-                    button.dataset.cardAction === "delete"
-                        ? "La matrícula se eliminó correctamente."
-                        : "El estado de pago se actualizó correctamente.";
-            } catch (error) {
-                console.error(error);
-                catalogFeedback.textContent =
-                    `No fue posible ${button.dataset.cardAction === "delete" ? "eliminar la matrícula" : "actualizar el estado"}: ${error.message}`;
-                button.disabled = false;
-            }
+        recent.forEach(record => {
+            const row = document.createElement("tr");
+            const name = document.createElement("td");
+            name.textContent = record.estudiante || "Sin nombre";
+            const course = document.createElement("td");
+            course.textContent = record.idioma_nivel || "Sin programa";
+            const price = document.createElement("td");
+            price.textContent = money(record.valor_curso);
+            const statusCell = document.createElement("td");
+            statusCell.append(createStatusBadge(record.pagado === true));
+            row.append(name, course, price, statusCell);
+            tbody.append(row);
         });
-
-        document.querySelectorAll("[data-filter]").forEach(button => {
-            button.addEventListener("click", () => {
-                closeForm();
-                setActiveFilter(button.dataset.filter);
-                renderCards();
-            });
-        });
-
-        document.getElementById("open-form").addEventListener("click", event => {
-            setFormEnabled(true);
-            formSection.hidden = false;
-            catalogSection.hidden = true;
-            event.currentTarget.classList.add("active");
-            filterButtons.forEach(button => {
-                button.classList.remove("active");
-                button.setAttribute("aria-pressed", "false");
-            });
-            form.querySelector("input").focus();
-        });
-
-        document.getElementById("cancel-form").addEventListener("click", closeForm);
-
-        imageInput.addEventListener("input", () => {
-            const value = imageInput.value.trim();
-            if (!value || !imageInput.validity.valid) {
-                previewWrap.hidden = true;
-                previewImage.removeAttribute("src");
-                return;
-            }
-
-            previewImage.src = value;
-            previewWrap.hidden = false;
-        });
-
-        previewImage.addEventListener("error", () => {
-            previewWrap.hidden = true;
-        });
-
-        form.addEventListener("submit", async event => {
-            event.preventDefault();
-            if (!form.reportValidity()) return;
-
-            const submitButton = document.getElementById("save-form");
-            const data = {
-                estudiante: document.getElementById("estudiante").value.trim(),
-                idioma_nivel: document.getElementById("idioma-nivel").value.trim(),
-                valor_curso: Number(document.getElementById("valor-curso").value),
-                pagado: document.getElementById("pagado").value === "true",
-                imagen_url: imageInput.value.trim()
-            };
-
-            submitButton.disabled = true;
-            formFeedback.textContent = "";
-            try {
-                await api("/matriculas", {
-                    method: "POST",
-                    body: JSON.stringify(data)
-                });
-                closeForm();
-                await loadRecords();
-            } catch (error) {
-                console.error(error);
-                formFeedback.textContent =
-                    `No fue posible guardar la matrícula: ${error.message}`;
-                submitButton.disabled = false;
-            }
-        });
-
-        await loadRecords();
     }
 
     async function loadDashboard() {
+        if (!state.isAdmin) {
+            openAdminDialog("dashboard");
+            return;
+        }
+
+        const loaded = await loadRecords({ silent: true });
+        if (loaded) renderDashboard();
+    }
+
+    async function handleCardAction(button) {
+        const recordId = button.dataset.recordId;
+        const record = state.records.find(item =>
+            String(item.id || item._id) === recordId
+        );
+
+        if (!record) {
+            elements.catalogFeedback.textContent =
+                "No se encontró la matrícula. Actualiza el catálogo e inténtalo de nuevo.";
+            return;
+        }
+
+        if (button.dataset.cardAction === "edit") {
+            openForm(record);
+            return;
+        }
+
+        if (
+            button.dataset.cardAction === "delete"
+            && !window.confirm(`¿Deseas eliminar la matrícula de ${record.estudiante}?`)
+        ) {
+            return;
+        }
+
+        button.disabled = true;
+        elements.catalogFeedback.textContent = "";
+
         try {
-            const [students, enrollments] = await Promise.all([
-                store.getStudents(),
-                store.getEnrollments()
-            ]);
-
-            document.getElementById("stat-students").textContent = students.length;
-            document.getElementById("stat-enrollments").textContent = enrollments.length;
-            document.getElementById("stat-pending").textContent = enrollments.filter(
-                enrollment => !enrollment.pagado
-            ).length;
-
-            document.getElementById("stat-paid").textContent = money(
-                enrollments
-                    .filter(enrollment => enrollment.pagado)
-                    .reduce(
-                        (total, enrollment) => total + Number(enrollment.valor_curso || 0),
-                        0
-                    )
-            );
-
-            const body = document.getElementById("recent-enrollments");
-            const recent = [...enrollments].slice(-5).reverse();
-
-            body.innerHTML = recent.length
-                ? recent.map(enrollment => `
-                    <tr>
-                        <td>
-                            <span class="student-name">
-                                ${esc(enrollment.estudiante_nombre || enrollment.estudiante || "Sin nombre")}
-                            </span>
-                        </td>
-                        <td>
-                            ${esc(enrollment.idioma || "")} · ${esc(enrollment.idioma_nivel || "")}
-                        </td>
-                        <td>${money(enrollment.valor_curso)}</td>
-                        <td>${status(enrollment.pagado)}</td>
-                    </tr>
-                `).join("")
-                : `
-                    <tr>
-                        <td colspan="4" class="empty-cell">
-                            Aún no hay matrículas registradas.
-                        </td>
-                    </tr>
-                `;
+            if (button.dataset.cardAction === "delete") {
+                await store.deleteEnrollment(recordId);
+                toast("Matrícula eliminada correctamente.");
+            } else {
+                await store.updateEnrollment(recordId, {
+                    pagado: record.pagado !== true
+                });
+                toast("Estado de pago actualizado.");
+            }
+            await loadRecords();
         } catch (error) {
             console.error(error);
-            toast(`No fue posible cargar el panel: ${error.message}`);
+            elements.catalogFeedback.textContent =
+                `No fue posible completar la acción: ${error.message}`;
+            button.disabled = false;
         }
     }
 
-    function status(paid) {
-        return paid
-            ? '<span class="status status-paid">● Pagado</span>'
-            : '<span class="status status-pending">● Pendiente</span>';
-    }
+    async function loadAlliedServices() {
+        const container = $("#contenedor-aliados");
+        const statusMessage = $("#estado-aliados");
+        const reloadButton = $("#btn-recargar-aliados");
 
-    function esc(value) {
-        return String(value ?? "").replace(/[&<>"']/g, character => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        }[character]));
-    }
-
-    window.GS.status = status;
-    window.GS.esc = esc;
-
-    // =========================================================================
-    // CONSUMO DE API EXTERNA (INTEROPERABILIDAD ENTRE SERVICIOS)
-    // =========================================================================
-
-    async function cargarServiciosAliados() {
-        const container = document.getElementById("contenedor-aliados");
-        const statusMessage = document.getElementById("estado-aliados");
-
-        if (!container || !statusMessage) return;
-
-        statusMessage.style.display = "block";
+        statusMessage.hidden = false;
         statusMessage.textContent = "Consultando catálogo en vivo del servidor aliado...";
         container.replaceChildren();
+        reloadButton.disabled = true;
 
         try {
             const response = await fetch(window.APP_CONFIG.API_ALIADO_URL);
-
             if (!response.ok) {
-                throw new Error(`El servidor aliado respondió con estado HTTP ${response.status}`);
+                throw new Error(`El servidor respondió con estado HTTP ${response.status}`);
             }
 
             const records = await response.json();
-
             if (!Array.isArray(records)) {
-                throw new Error("La API aliada devolvió un formato de datos no válido.");
+                throw new Error("La API aliada devolvió un formato no válido.");
             }
 
-            const services = records
-                .filter(item => item && typeof item === "object")
-                .slice(0, 4);
-
-            if (services.length === 0) {
+            const services = records.filter(item => item && typeof item === "object").slice(0, 4);
+            if (!services.length) {
                 statusMessage.textContent =
-                    "El servicio aliado está en línea, pero aún no tiene registros publicados.";
+                    "El servicio aliado está en línea, pero no tiene registros publicados.";
                 return;
             }
 
-            statusMessage.style.display = "none";
-
+            statusMessage.hidden = true;
             services.forEach(item => {
-                const title = item.titulo || "Libro sin título";
-                const author = item.autor || "Autor no especificado";
-                const isbn = item.codigo_isbn || "No disponible";
-                const isBorrowed = item.prestado === true;
-                const imageUrl = item.imagen_url
-                    || "https://via.placeholder.com/300x180?text=Libro+Aliado";
-
                 const card = document.createElement("article");
                 card.className = "student-card tarjeta-aliada";
 
                 const origin = document.createElement("span");
                 origin.className = "etiqueta-origen";
-                origin.textContent = "Libro aliado";
+                origin.textContent = "Aliado";
 
                 const image = document.createElement("img");
                 image.className = "card-image";
-                image.src = imageUrl;
-                image.alt = String(title);
+                image.src = item.imagen_url || PLACEHOLDER_IMAGE;
+                image.alt = item.titulo || "Servicio aliado";
                 image.addEventListener("error", () => {
-                    image.src = "https://via.placeholder.com/300x180?text=Sin+Portada";
+                    image.src = PLACEHOLDER_IMAGE;
                 }, { once: true });
 
                 const content = document.createElement("div");
                 content.className = "card-content";
-
-                const topLine = document.createElement("div");
-                topLine.className = "card-topline";
-
-                const heading = document.createElement("h3");
-                heading.className = "student-name";
-                heading.textContent = title;
-
-                const availability = document.createElement("span");
-                availability.className = `status-badge ${isBorrowed ? "status-pending" : "status-paid"
-                    }`;
-                availability.textContent = isBorrowed ? "Prestado" : "Disponible";
-
-                const authorText = document.createElement("p");
-                authorText.className = "course-level";
-                authorText.textContent = `Autor: ${author}`;
-
-                const isbnText = document.createElement("p");
-                isbnText.className = "course-level";
-                isbnText.textContent = `ISBN: ${isbn}`;
-
-                topLine.append(heading, availability);
-                content.append(topLine, authorText, isbnText);
-
+                const title = document.createElement("h3");
+                title.className = "student-name";
+                title.textContent = item.titulo || "Libro sin título";
+                const author = document.createElement("p");
+                author.className = "course-level";
+                author.textContent = `Autor: ${item.autor || "No especificado"}`;
+                const isbn = document.createElement("p");
+                isbn.className = "course-level";
+                isbn.textContent = `ISBN: ${item.codigo_isbn || "No disponible"}`;
+                content.append(title, author, isbn);
                 card.append(origin, image, content);
                 container.append(card);
             });
         } catch (error) {
-            console.error("Error de interoperabilidad con API aliada:", error);
-            statusMessage.style.display = "block";
+            console.error(error);
             statusMessage.textContent =
                 "No fue posible cargar los servicios aliados en este momento.";
-
-            const technicalDetail = document.createElement("small");
-            technicalDetail.textContent = error instanceof Error
-                ? `Detalle técnico: ${error.message}`
-                : `Detalle técnico: ${String(error)}`;
-            statusMessage.append(document.createElement("br"), technicalDetail);
+        } finally {
+            reloadButton.disabled = false;
         }
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
-        obtenerRegistrosPropios();
-        cargarServiciosAliados();
+    $$("[data-view]").forEach(button => {
+        button.addEventListener("click", () => {
+            if (button.dataset.view === "dashboard" && !state.isAdmin) {
+                openAdminDialog("dashboard");
+                return;
+            }
+            showView(button.dataset.view);
+        });
+    });
 
-        const reloadAlliesButton =
-            document.getElementById("btn-recargar-aliados");
-        if (reloadAlliesButton) {
-            reloadAlliesButton.addEventListener(
-                "click",
-                cargarServiciosAliados
-            );
+    $$("[data-scroll]").forEach(button => {
+        button.addEventListener("click", () => {
+            document.getElementById(button.dataset.scroll)?.scrollIntoView({
+                behavior: "smooth"
+            });
+        });
+    });
+
+    $$("[data-filter]").forEach(button => {
+        button.addEventListener("click", () => {
+            state.filter = button.dataset.filter;
+            $$("[data-filter]").forEach(filterButton => {
+                const active = filterButton === button;
+                filterButton.classList.toggle("active", active);
+                filterButton.setAttribute("aria-pressed", String(active));
+            });
+            renderCards();
+        });
+    });
+
+    elements.cardsContainer.addEventListener("click", event => {
+        const button = event.target.closest("[data-card-action]");
+        if (button && !button.disabled) handleCardAction(button);
+    });
+
+    elements.adminToggle.addEventListener("click", () => {
+        if (state.isAdmin) {
+            setAdminMode(false);
+            closeForm();
+            showView("catalog");
+            toast("Sesión administrativa cerrada.");
+        } else {
+            openAdminDialog();
         }
     });
+
+    $("#close-admin-dialog").addEventListener("click", closeAdminDialog);
+    elements.adminDialog.addEventListener("click", event => {
+        if (event.target === elements.adminDialog) closeAdminDialog();
+    });
+
+    elements.loginForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const password = $("#admin-password").value;
+
+        if (password !== window.APP_CONFIG.ADMIN_PASSWORD) {
+            elements.loginFeedback.textContent = "Contraseña incorrecta.";
+            $("#admin-password").select();
+            return;
+        }
+
+        const requestedView = elements.adminDialog.dataset.requestedView;
+        setAdminMode(true);
+        closeAdminDialog();
+        toast("Modo administrador activado.");
+
+        if (requestedView === "dashboard") showView("dashboard");
+        if (requestedView === "catalog") openForm();
+    });
+
+    $("#open-form").addEventListener("click", () => openForm());
+    $("#cancel-form").addEventListener("click", closeForm);
+    $("#refresh-dashboard").addEventListener("click", loadDashboard);
+    $("#btn-recargar-aliados").addEventListener("click", loadAlliedServices);
+
+    elements.imageInput.addEventListener("input", () => {
+        const value = elements.imageInput.value.trim();
+        if (!value || !elements.imageInput.validity.valid) {
+            elements.previewWrap.hidden = true;
+            elements.previewImage.removeAttribute("src");
+            return;
+        }
+        elements.previewImage.src = value;
+        elements.previewWrap.hidden = false;
+    });
+
+    elements.previewImage.addEventListener("error", () => {
+        elements.previewWrap.hidden = true;
+    });
+
+    elements.form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!elements.form.reportValidity()) return;
+
+        const submitButton = $("#save-form");
+        const data = {
+            estudiante: $("#estudiante").value.trim(),
+            idioma_nivel: $("#idioma-nivel").value.trim(),
+            valor_curso: Number($("#valor-curso").value),
+            pagado: $("#pagado").value === "true",
+            imagen_url: elements.imageInput.value.trim()
+        };
+
+        submitButton.disabled = true;
+        elements.formFeedback.textContent = "";
+
+        try {
+            if (state.editingId) {
+                await store.updateEnrollment(state.editingId, data);
+                toast("Matrícula actualizada.");
+            } else {
+                await store.createEnrollment(data);
+                toast("Matrícula creada.");
+            }
+
+            closeForm();
+            await loadRecords();
+        } catch (error) {
+            console.error(error);
+            elements.formFeedback.textContent =
+                `No fue posible guardar la matrícula: ${error.message}`;
+            submitButton.disabled = false;
+        }
+    });
+
+    const today = new Intl.DateTimeFormat("es-CO", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    }).format(new Date());
+    $("#today-date").textContent = today;
+
+    setAdminMode(state.isAdmin);
+    loadRecords();
+    loadAlliedServices();
 })();
